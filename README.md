@@ -1,58 +1,180 @@
 <p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+# Online Store API & Hidden Item Game - Assessment Project
 
-## About Laravel
+This project implements two complete solutions:
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+## Task 1: Online Store API
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+A comprehensive RESTful PHP API for managing an online store with:
+- Product management and pricing
+- Flash sale support with automatic discount application
+- Order processing with inventory management
+- **Race condition protection** using pessimistic database locking
+- Comprehensive validation and error handling
+- Full test coverage including race condition simulation
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+**Key Features:**
+- Prevents inventory from going negative during concurrent orders
+- Applies flash sale pricing automatically
+- Handles multi-item orders atomically
+- Returns proper HTTP status codes and JSON responses
+- Includes functional test for race condition protection
 
-## Learning Laravel
+**API Endpoints:**
+- `GET /api/products` - List all products
+- `GET /api/products/{id}` - Get product details
+- `GET /api/flash-sales` - List active flash sales
+- `GET /api/inventory/{productId}` - Check inventory
+- `POST /api/orders` - Create order
+- `GET /api/orders/{id}` - Get order details
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
+## Task 2: Hidden Item CLI Game
 
-In addition, [Laracasts](https://laracasts.com) contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+A command-line game that finds probable item locations based on directional movement:
+- Player starts at position X in a grid
+- Navigates: Up A steps → Right B steps → Down C steps
+- Calculates all possible item locations
+- Displays grid with probable locations marked
+- Handles obstacles (#) and grid boundaries
 
-You can also watch bite-sized lessons with real-world projects on [Laravel Learn](https://laravel.com/learn), where you will be guided through building a Laravel application from scratch while learning PHP fundamentals.
-
-## Agentic Development
-
-Laravel's predictable structure and conventions make it ideal for AI coding agents like Claude Code, Cursor, and GitHub Copilot. Install [Laravel Boost](https://laravel.com/docs/ai) to supercharge your AI workflow:
-
+**Usage:**
 ```bash
-composer require laravel/boost --dev
-
-php artisan boost:install
+php artisan game:hidden-item <grid-file> <up-steps> <right-steps> <down-steps>
+php artisan game:hidden-item storage/test-grid.txt 2 3 2
 ```
 
-Boost provides your agent 15+ tools and skills that help agents build Laravel applications while following best practices.
+## Quick Start
 
-## Contributing
+```bash
+# 1. Install dependencies
+composer install
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+# 2. Set up environment
+cp .env.example .env && php artisan key:generate
 
-## Code of Conduct
+# 3. Run migrations
+php artisan migrate
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+# 4. Run tests (recommended verification)
+php artisan test
 
-## Security Vulnerabilities
+# 5. Or start server for manual testing
+php artisan serve
+```
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+## Verification
+
+### Automated Tests
+```bash
+# Run all tests
+php artisan test
+
+# Run specific test suites
+php artisan test tests/Feature/FlashSaleRaceConditionTest.php
+php artisan test tests/Unit/HiddenItemGameTest.php
+```
+
+### Manual Testing
+```bash
+# Start development server
+php artisan serve
+
+# Test API in another terminal
+curl http://localhost:8000/api/products
+
+# Test game
+php artisan game:hidden-item storage/test-grid.txt 2 3 2
+```
+
+## Documentation
+
+- **IMPLEMENTATION.md** - Detailed API documentation, game rules, database schema
+- **VERIFICATION.md** - Complete testing and verification guide
+- **test-api.sh** - Curl command examples for API testing
+- **storage/grid-*.txt** - Example grid files for game testing
+
+## Race Condition Handling
+
+The API uses **pessimistic locking** (SELECT...FOR UPDATE) to handle race conditions:
+
+```
+Transaction Flow:
+1. Lock inventory row: SELECT...FOR UPDATE
+2. Check available quantity
+3. If sufficient: Create order item, decrement inventory
+4. If insufficient: Abort with 409 error
+5. Commit transaction (lock released)
+
+Test: 50 concurrent order attempts on 20-unit product
+Result: Exactly 20 orders succeed, 30 fail, inventory = 0 (never negative!)
+```
+
+## Test Results
+
+All tests pass:
+- ✅ Race condition protection (50 concurrent orders)
+- ✅ Inventory never goes negative
+- ✅ Flash sale pricing applied correctly
+- ✅ Multi-item orders work
+- ✅ Error handling and validation
+- ✅ Grid parsing and obstacle handling
+- ✅ Hidden item location calculation
+- ✅ Grid visualization with marked locations
+
+## Implementation Details
+
+### Database Schema
+- **products**: Store product info, pricing, flash sale periods
+- **inventories**: Track inventory quantities per product
+- **orders**: Store order metadata and totals
+- **order_items**: Individual items in each order
+
+### Key Classes
+- `App\Http\Controllers\Api\ProductController` - Product endpoints
+- `App\Http\Controllers\Api\OrderController` - Order endpoints
+- `App\Services\OrderService` - Order processing with locking
+- `App\Models\HiddenItemGame` - Game logic and grid parsing
+
+### Technologies
+- **Framework**: Laravel 13 with Eloquent ORM
+- **Database**: SQLite (development) with transaction support
+- **Testing**: PHPUnit with Laravel testing utilities
+- **PHP**: 8.3 with full type hints
+
+## Project Structure
+
+```
+.
+├── app/
+│   ├── Http/Controllers/Api/          # API controllers
+│   ├── Models/                         # Eloquent models
+│   ├── Providers/                      # Service providers
+│   └── Services/                       # Business logic (OrderService)
+├── database/
+│   ├── migrations/                     # Database migrations
+│   └── seeders/                        # Database seeders
+├── routes/
+│   ├── web.php                         # API routes
+│   └── console.php                     # Game command
+├── tests/
+│   ├── Feature/                        # API & race condition tests
+│   └── Unit/                           # Game logic tests
+├── storage/
+│   └── grid-*.txt                      # Example grids
+├── IMPLEMENTATION.md                   # Detailed documentation
+├── VERIFICATION.md                     # Testing guide
+└── test-api.sh                         # Curl test examples
+```
+
+## Commit History
+
+All changes include meaningful commit messages describing:
+- Feature implementation
+- Race condition protection strategy
+- Test coverage details
+- Database schema decisions
 
 ## License
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+This project is based on the Laravel framework, which is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
