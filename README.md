@@ -44,7 +44,7 @@ php artisan game:hidden-item <grid-file> <up-steps> <right-steps> <down-steps>
 php artisan game:hidden-item storage/test-grid.txt 2 3 2
 ```
 
-## Quick Start
+## Quick Start (Linux / Mac)
 
 ```bash
 # 1. Install dependencies
@@ -56,12 +56,64 @@ cp .env.example .env && php artisan key:generate
 # 3. Run migrations
 php artisan migrate
 
-# 4. Run tests (recommended verification)
+# 4. Seed test data
+php artisan db:seed
+
+# 5. Run tests (recommended verification)
 php artisan test
 
-# 5. Or start server for manual testing
+# 6. Or start server for manual testing
 php artisan serve
 ```
+
+## Quick Start (Windows / PowerShell)
+
+```powershell
+# 1. Install dependencies
+composer install
+
+# 2. Set up environment
+copy .env.example .env
+php artisan key:generate
+
+# 3. Run migrations
+php artisan migrate
+
+# 4. Seed test data
+php artisan db:seed
+
+# 5. Run tests (recommended verification)
+php artisan test
+
+# 6. Or start server for manual testing
+php artisan serve
+```
+
+## Testing the API (Windows / PowerShell)
+
+Open a new terminal while the server is running, then run:
+
+```powershell
+# List all products
+curl http://localhost:8000/api/products
+
+# List active flash sales
+curl http://localhost:8000/api/flash-sales
+
+# Check inventory
+curl http://localhost:8000/api/inventory/1
+
+# Create an order (use Invoke-RestMethod for POST in PowerShell)
+Invoke-RestMethod -Uri "http://localhost:8000/api/orders" `
+  -Method POST `
+  -ContentType "application/json" `
+  -Body '{"customer_email":"test@example.com","items":[{"product_id":3,"quantity":2}]}'
+
+# Get order details
+curl http://localhost:8000/api/orders/1
+```
+
+> **Note:** In PowerShell, always use `Invoke-RestMethod` for POST requests instead of `curl` to avoid CSRF/authentication issues.
 
 ## Verification
 
@@ -155,7 +207,8 @@ All tests pass:
 │   ├── migrations/                     # Database migrations
 │   └── seeders/                        # Database seeders
 ├── routes/
-│   ├── web.php                         # API routes
+│   ├── api.php                         # API routes
+│   ├── web.php                         # Web routes
 │   └── console.php                     # Game command
 ├── tests/
 │   ├── Feature/                        # API & race condition tests
